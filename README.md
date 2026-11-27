@@ -1,67 +1,157 @@
 # Zappy
 
-Zappy is a grocery storefront backed by independently runnable Python microservices. It uses only Python's standard library and supports both a local Python setup and a Docker Compose deployment behind Nginx.
+Zappy is a React grocery storefront backed by independently runnable Python microservices. The React frontend is built with Vite; the Python backend uses only the standard library. The project supports local development and Docker Compose deployment behind Nginx.
 
-## Run locally with Python
+## Run locally
 
-From the project directory:
+Install the frontend dependencies once:
 
-```powershell
+```bash
+cd frontend
+npm ci
+```
+
+Start the backend services from the project root:
+
+```bash
 python run.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The launcher starts each service as its own process, waits for its health endpoint, starts the gateway last, and stops the group on Ctrl+C. Configuration is read from the project-root `.env` file, then existing environment variables take precedence. The `.env` file is ignored by Git.
-
-The included `.env` contains local development secrets. Replace them with fresh random secrets before use beyond a local demo. To generate secrets in PowerShell:
+In another terminal, start the React/Vite frontend:
 
 ```powershell
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+cd frontend
+npm run dev
 ```
 
-Use one generated value for `ZAPPY_SECRET` and a different value for `ZAPPY_INTERNAL_SECRET`. With fixed secrets in `.env`, local accounts and sessions persist across restarts.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` requests to the Python gateway on port 8000. The backend launcher starts each service as its own process, waits for health checks, and stops the group on Ctrl+C. Backend configuration is read from the root `.env` file; the file is ignored by Git.
 
 Set `PORT` to change the gateway port. Service ports are configurable with `ZAPPY_CATALOG_PORT`, `ZAPPY_CART_PORT`, `ZAPPY_IDENTITY_PORT`, `ZAPPY_ORDERS_PORT`, and `ZAPPY_CHECKOUT_PORT`. Downstream service URLs can be overridden with `ZAPPY_CATALOG_URL`, `ZAPPY_CART_URL`, `ZAPPY_IDENTITY_URL`, `ZAPPY_ORDERS_URL`, and `ZAPPY_CHECKOUT_URL`.
 
 ## Deploy on an Azure VM with Docker and Nginx
 
-Use an Ubuntu Azure VM with Docker Engine and the Docker Compose plugin installed. Clone this repository onto the VM, then create a private environment file:
+These steps target a fresh **Ubuntu Server 24.04 LTS** Azure VM. Use at least 2 vCPUs and 4 GiB RAM to build and run the frontend and backend containers. This repository provides the application and its edge Nginx reverse proxy; you do not need to install Node.js, Python, MySQL, or a separate Nginx server on the VM.
+
+> **HTTPS is not configured in this repository's default deployment.** It currently serves HTTP on port 80. Use that only for initial verification or behind a TLS-terminating service such as Azure Application Gateway. Configure TLS before collecting real passwords or other sensitive data.
+
+### 1. Create and secure the Azure VM
+
+In the Azure Portal, create an Ubuntu Server 24.04 LTS VM, assign a public IP (preferably static), and create or select a Network Security Group. Add inbound rules for:
+
+- SSH, TCP 22, **only from your trusted IP address**.
+- HTTP, TCP 80, for the initial site.
+
+Do not open ports 8000, 8080, or 8101-8105. The Compose configuration publishes only the edge Nginx port. Add TCP 443 only after configuring TLS termination.
+
+Connect from your computer:
+
+```bash
+ssh <vm-user>@<vm-public-ip>
+```
+
+### 2. Install Docker Engine and Compose
+
+Run these commands in the VM's SSH session. They install Docker from Docker's official Ubuntu package repository and enable the service on VM restart:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git openssl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo docker run --rm hello-world
+sudo docker compose version
+```
+
+The commands below use `sudo docker` so you do not need to add your account to the privileged `docker` group.
+
+### 3. Download the app and configure secrets
+
+Clone the repository. If your repository URL or branch differs, substitute the appropriate values:
+
+```bash
+cd ~
+git clone https://github.com/devtank09/Zappy.git
+cd Zappy
+```
+
+Make sure the commit you intend to deploy has already been pushed to this GitHub repository; cloning on the VM does not include uncommitted changes from a developer's computer.
+
+Create a private environment file and generate **two separate** random secrets. Copy each generated value into its matching setting in `.env` using the editor; do not put generated secrets in shell command arguments or commit the file.
 
 ```bash
 cp .env.example .env
-python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
+chmod 600 .env
+openssl rand -hex 32
+openssl rand -hex 32
+nano .env
 ```
 
-Put the generated value in `ZAPPY_SECRET`, generate a second different value for `ZAPPY_INTERNAL_SECRET`, and save `.env`. Do not commit or share this file.
+Use the first generated value for `ZAPPY_SECRET` and the second for `ZAPPY_INTERNAL_SECRET`. Replace both placeholders, save (`Ctrl+O`, `Enter`) and exit (`Ctrl+X`). Keep `.env` private and backed up securely; `.env` is ignored by Git. The other example settings can be left unchanged for a basic deployment.
 
-Start the deployment:
+### 4. Build and start the application
 
 ```bash
-docker compose config --quiet
-docker compose up --build -d
-docker compose ps
-docker compose logs -f nginx gateway
+sudo docker compose config --quiet
+sudo docker compose up --build -d
+sudo docker compose ps
 ```
 
-Nginx is the only container with a published port (HTTP port 80 by default); the gateway and all five services remain on a private Docker network. Open TCP 80 in the VM's Azure Network Security Group to serve HTTP. Keep the service ports `8000` and `8101`-`8105` closed to the public internet. Restrict SSH (TCP 22) to trusted source IPs.
+The first build downloads base images and builds the React frontend, so it may take several minutes. Wait until the services report healthy, then verify the gateway health endpoint and storefront from the VM:
 
-For a public production site, point a DNS name to the VM and enable HTTPS on Nginx before collecting user credentials. Configure TLS certificates and an HTTPS listener on port 443 in `nginx/default.conf`, publish `443:443` in `docker-compose.yml`, and open TCP 443 in the Azure NSG. Alternatively, terminate TLS with an Azure Application Gateway in front of this deployment.
+```bash
+curl --fail --show-error http://127.0.0.1/health
+curl --fail --show-error --head http://127.0.0.1/
+```
 
-Each data-owning service has its own persistent Docker volume: `catalog-data`, `cart-data`, `identity-data`, and `orders-data`. They survive container replacement and `docker compose down`; **do not use `docker compose down -v`** unless you intend to delete all application data. Back up these volumes regularly. To stop the application without removing data, run `docker compose down`.
+Open `http://<vm-public-ip>/` in a browser. If a check fails, inspect the service logs:
 
-The Python image runs as a non-root user with a read-only root filesystem. Compose health checks gate service startup, and container restart policies bring services back after VM or Docker restarts. To update after pulling code, run `docker compose up --build -d`.
+```bash
+sudo docker compose logs --tail=100 nginx frontend gateway catalog cart identity orders checkout
+```
+
+The stack consists of the edge Nginx proxy, React frontend, API gateway, and catalog, cart, identity, orders, and checkout services. Nginx routes `/api/` and `/health` to the gateway and other requests to the frontend. Named Docker volumes persist the catalog, cart, identity, and order databases. Services other than edge Nginx are only reachable on the private Compose network.
+
+### 5. Updates and operations
+
+To deploy a later change from the configured branch:
+
+```bash
+cd ~/Zappy
+git pull --ff-only
+sudo docker compose up --build -d
+sudo docker compose ps
+```
+
+To stop the app without deleting its databases:
+
+```bash
+sudo docker compose down
+```
+
+**Do not run `sudo docker compose down -v`** unless you intend to permanently delete the database volumes. Back up the named volumes regularly and keep a secure backup of `.env`. Containers use restart policies and should start again after a VM or Docker restart.
+
+### 6. Enable HTTPS before production use
+
+The included edge Nginx configuration has no TLS listener or certificate management. Before exposing account registration, login, or other sensitive traffic to real users, configure HTTPS termination using Azure Application Gateway or a TLS-enabled reverse proxy, update the deployment and Azure NSG for TCP 443, and verify HTTP redirects to HTTPS. Do not treat the default port-80 deployment as production-secure.
 
 ## Repository layout
 
 ```text
 run.py                         Local multi-process launcher
 Dockerfile                     Non-root Python service image
-docker-compose.yml             Gateway, five services, and Nginx
-nginx/default.conf             Reverse proxy to the gateway
+docker-compose.yml             React frontend, gateway, services, and Nginx
+nginx/default.conf             Routes API traffic and React frontend
+frontend/                       React and Vite application
 .env.example                   Deployment configuration template
-static/                        Storefront frontend
+static/styles.css              Shared white-and-green storefront theme
 zappy/
   common/                      HTTP, service clients, database, config, auth
-  gateway/                     Versioned API gateway and static-file server
+  gateway/                     Versioned API gateway
   services/
     catalog/                   Product catalog and seed data
     cart/                      Per-user basket
@@ -116,4 +206,7 @@ SQLite is the enabled default for local development and keeps each service's dat
 ```powershell
 python -m unittest discover -s tests
 python -m py_compile run.py
+cd frontend
+npm run build
+npm audit
 ```

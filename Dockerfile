@@ -11,7 +11,6 @@ RUN groupadd --system --gid 10001 zappy \
     && chown zappy:zappy /var/lib/zappy
 
 COPY --chown=zappy:zappy zappy/ ./zappy/
-COPY --chown=zappy:zappy static/ ./static/
 
 USER zappy
 

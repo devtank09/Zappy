@@ -26,7 +26,6 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
-STATIC_DIR = ROOT / "static"
 DATA_DIR = Path(os.environ.get("ZAPPY_DATA_DIR", ROOT / "data"))
 
 SERVICE_PORTS = {

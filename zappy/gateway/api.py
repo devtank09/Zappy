@@ -4,7 +4,6 @@ import logging
 from urllib.parse import quote
 
 from zappy.common.client import ServiceClient
-from zappy.common.config import STATIC_DIR
 from zappy.common.errors import AppError
 from zappy.common.http import JsonHandler
 from zappy.common.security import verify_token
@@ -29,7 +28,7 @@ class Gateway:
 
     def route(self, method: str, path: str, query: dict, body: dict, headers):
         if not path.startswith("/api/"):
-            return self.static(path)
+            raise AppError(404, "We couldn't find that page.")
         if not path.startswith("/api/v1/"):
             raise AppError(404, "This API version is not available.")
         if path.startswith("/api/v1/auth/"):
@@ -125,64 +124,9 @@ class Gateway:
             )
         return client.call(method, path + query_string, body=body if method in ("POST", "PATCH") else None, headers=headers)
 
-    @staticmethod
-    def static(path: str):
-        files = {
-            "/": ("index.html", "text/html; charset=utf-8"),
-            "/index.html": ("index.html", "text/html; charset=utf-8"),
-            "/styles.css": ("styles.css", "text/css; charset=utf-8"),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-        }
-        entry = files.get(path)
-        if entry is None:
-            raise AppError(404, "We couldn't find that page.")
-        file_path = STATIC_DIR / entry[0]
-        if not file_path.is_file():
-            raise AppError(404, "Frontend assets are missing.")
-        return 200, (entry[1], file_path.read_bytes())
-
-
 class GatewayHandler(JsonHandler):
     service_name = "gateway"
     gateway: Gateway
 
     def route(self, method: str, path: str, query: dict, body: dict):
         return self.gateway.route(method, path, query, body, self.headers)
-
-    def _handle(self) -> None:
-        try:
-            from urllib.parse import parse_qs, urlparse
-
-            parsed = urlparse(self.path)
-            if parsed.path == "/health":
-                self.send_json(200, {"status": "ok", "service": self.service_name})
-                return
-            body = self.read_json() if self.command in ("POST", "PATCH") else {}
-            status, result = self.route(
-                self.command, parsed.path, parse_qs(parsed.query), body
-            )
-            if isinstance(result, tuple):
-                content_type, content = result
-                self.send_response(status)
-                self.send_header("Content-Type", content_type)
-                self.send_header("Content-Length", str(len(content)))
-                self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("X-Frame-Options", "DENY")
-                self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-                self.send_header(
-                    "Content-Security-Policy",
-                    "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                    "font-src https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; "
-                    "connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
-                )
-                self.end_headers()
-                self.wfile.write(content)
-                return
-            self.send_json(status, result)
-        except AppError as exc:
-            self.send_json(exc.status, {"error": exc.message})
-        except (BrokenPipeError, ConnectionResetError):
-            return
-        except Exception:
-            LOG.exception("Unhandled gateway error for %s %s", self.command, self.path)
-            self.send_json(500, {"error": "Something went wrong. Please try again."})
