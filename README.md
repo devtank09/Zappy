@@ -1,8 +1,8 @@
 # Zappy
 
-Zappy is a grocery storefront backed by independently runnable Python microservices. It uses only Python's standard library and runs on Windows without a package install.
+Zappy is a grocery storefront backed by independently runnable Python microservices. It uses only Python's standard library and supports both a local Python setup and a Docker Compose deployment behind Nginx.
 
-## Start the application
+## Run locally with Python
 
 From the project directory:
 
@@ -18,14 +18,46 @@ The included `.env` contains local development secrets. Replace them with fresh 
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Use the first generated value for `ZAPPY_SECRET` and a different value for `ZAPPY_INTERNAL_SECRET`. With fixed secrets in `.env`, local accounts and sessions persist across restarts.
+Use one generated value for `ZAPPY_SECRET` and a different value for `ZAPPY_INTERNAL_SECRET`. With fixed secrets in `.env`, local accounts and sessions persist across restarts.
 
 Set `PORT` to change the gateway port. Service ports are configurable with `ZAPPY_CATALOG_PORT`, `ZAPPY_CART_PORT`, `ZAPPY_IDENTITY_PORT`, `ZAPPY_ORDERS_PORT`, and `ZAPPY_CHECKOUT_PORT`. Downstream service URLs can be overridden with `ZAPPY_CATALOG_URL`, `ZAPPY_CART_URL`, `ZAPPY_IDENTITY_URL`, `ZAPPY_ORDERS_URL`, and `ZAPPY_CHECKOUT_URL`.
+
+## Deploy on an Azure VM with Docker and Nginx
+
+Use an Ubuntu Azure VM with Docker Engine and the Docker Compose plugin installed. Clone this repository onto the VM, then create a private environment file:
+
+```bash
+cp .env.example .env
+python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
+```
+
+Put the generated value in `ZAPPY_SECRET`, generate a second different value for `ZAPPY_INTERNAL_SECRET`, and save `.env`. Do not commit or share this file.
+
+Start the deployment:
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs -f nginx gateway
+```
+
+Nginx is the only container with a published port (HTTP port 80 by default); the gateway and all five services remain on a private Docker network. Open TCP 80 in the VM's Azure Network Security Group to serve HTTP. Keep the service ports `8000` and `8101`-`8105` closed to the public internet. Restrict SSH (TCP 22) to trusted source IPs.
+
+For a public production site, point a DNS name to the VM and enable HTTPS on Nginx before collecting user credentials. Configure TLS certificates and an HTTPS listener on port 443 in `nginx/default.conf`, publish `443:443` in `docker-compose.yml`, and open TCP 443 in the Azure NSG. Alternatively, terminate TLS with an Azure Application Gateway in front of this deployment.
+
+Each data-owning service has its own persistent Docker volume: `catalog-data`, `cart-data`, `identity-data`, and `orders-data`. They survive container replacement and `docker compose down`; **do not use `docker compose down -v`** unless you intend to delete all application data. Back up these volumes regularly. To stop the application without removing data, run `docker compose down`.
+
+The Python image runs as a non-root user with a read-only root filesystem. Compose health checks gate service startup, and container restart policies bring services back after VM or Docker restarts. To update after pulling code, run `docker compose up --build -d`.
 
 ## Repository layout
 
 ```text
 run.py                         Local multi-process launcher
+Dockerfile                     Non-root Python service image
+docker-compose.yml             Gateway, five services, and Nginx
+nginx/default.conf             Reverse proxy to the gateway
+.env.example                   Deployment configuration template
 static/                        Storefront frontend
 zappy/
   common/                      HTTP, service clients, database, config, auth

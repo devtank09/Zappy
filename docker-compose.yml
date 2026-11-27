@@ -1,0 +1,147 @@
+x-zappy-environment: &zappy-environment
+  PYTHONUNBUFFERED: "1"
+  ZAPPY_SERVICE_HOST: 0.0.0.0
+  ZAPPY_SECRET: ${ZAPPY_SECRET:?Set ZAPPY_SECRET in .env}
+  ZAPPY_INTERNAL_SECRET: ${ZAPPY_INTERNAL_SECRET:?Set ZAPPY_INTERNAL_SECRET in .env}
+  ZAPPY_REQUEST_TIMEOUT: ${ZAPPY_REQUEST_TIMEOUT:-3.0}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-python-service: &python-service
+  image: zappy-app:local
+  build:
+    context: .
+    dockerfile: Dockerfile
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  networks:
+    - zappy-internal
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:' + __import__('os').environ.get('SERVICE_HEALTH_PORT', '8101') + '/health', timeout=2)"
+    interval: 15s
+    timeout: 3s
+    retries: 5
+    start_period: 10s
+
+services:
+  catalog:
+    <<: *python-service
+    command: ["python", "-m", "zappy.services.catalog"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8101"
+      ZAPPY_CATALOG_DB_PATH: /var/lib/zappy/catalog.sqlite3
+    volumes:
+      - catalog-data:/var/lib/zappy
+
+  cart:
+    <<: *python-service
+    command: ["python", "-m", "zappy.services.cart"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8102"
+      ZAPPY_CART_DB_PATH: /var/lib/zappy/cart.sqlite3
+      ZAPPY_CATALOG_URL: http://catalog:8101
+    volumes:
+      - cart-data:/var/lib/zappy
+    depends_on:
+      catalog:
+        condition: service_healthy
+
+  identity:
+    <<: *python-service
+    command: ["python", "-m", "zappy.services.identity"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8103"
+      ZAPPY_IDENTITY_DB_PATH: /var/lib/zappy/identity.sqlite3
+    volumes:
+      - identity-data:/var/lib/zappy
+
+  orders:
+    <<: *python-service
+    command: ["python", "-m", "zappy.services.orders"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8104"
+      ZAPPY_ORDERS_DB_PATH: /var/lib/zappy/orders.sqlite3
+    volumes:
+      - orders-data:/var/lib/zappy
+
+  checkout:
+    <<: *python-service
+    command: ["python", "-m", "zappy.services.checkout"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8105"
+      ZAPPY_CART_URL: http://cart:8102
+      ZAPPY_ORDERS_URL: http://orders:8104
+    depends_on:
+      cart:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+
+  gateway:
+    <<: *python-service
+    command: ["python", "-m", "zappy.gateway"]
+    environment:
+      <<: *zappy-environment
+      SERVICE_HEALTH_PORT: "8000"
+      PORT: "8000"
+      ZAPPY_CATALOG_URL: http://catalog:8101
+      ZAPPY_CART_URL: http://cart:8102
+      ZAPPY_IDENTITY_URL: http://identity:8103
+      ZAPPY_ORDERS_URL: http://orders:8104
+      ZAPPY_CHECKOUT_URL: http://checkout:8105
+    depends_on:
+      catalog:
+        condition: service_healthy
+      cart:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+      checkout:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.28-alpine
+    init: true
+    restart: unless-stopped
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    networks:
+      - zappy-internal
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+networks:
+  zappy-internal:
+    driver: bridge
+
+volumes:
+  catalog-data:
+  cart-data:
+  identity-data:
+  orders-data:
