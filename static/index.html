@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Fresh groceries, at your door in minutes.">
+  <title>Zappy — Good food, right on time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="topline"><span class="topline-dot"></span> Your neighborhood market, delivered in <strong>10 minutes</strong></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Zappy home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.5 5.7 13h5.1l-.8 8.5L18.3 11h-5.2l.1-8.5Z"/></svg></span>
+      <span>zappy<span class="brand-period">.</span></span>
+    </a>
+    <button class="delivery-location" type="button" aria-label="Delivery location">
+      <span class="location-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      <span><small>Delivering to</small><strong>Brooklyn, NY <span class="chevron">⌄</span></strong></span>
+    </button>
+    <div class="header-actions">
+      <button class="icon-button orders-button" id="orders-button" type="button" aria-label="Your orders" title="Your orders">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 5V3h8v2M8 10h8M8 14h5"/></svg>
+      </button>
+      <button class="account-button" id="account-button" type="button" aria-label="Account and sign in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+        <span id="account-label">Sign in</span>
+      </button>
+      <button class="mobile-cart-button" id="mobile-cart-button" type="button" aria-label="Open your cart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6M10 21h.01M18 21h.01"/></svg>
+        <span id="mobile-cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="sparkle">✳</span> THE GOOD STUFF, FAST</div>
+        <h1 id="hero-title">A little fresh.<br><span>A lot faster.</span></h1>
+        <p>Everyday groceries, picked with care and at your door in about 10 minutes.</p>
+        <div class="hero-note"><span class="hero-check">✓</span> Free delivery on your first order over $35</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun-disc"></div>
+        <span class="hero-fruit fruit-apple">🍎</span>
+        <span class="hero-fruit fruit-orange">🍊</span>
+        <span class="hero-fruit fruit-avocado">🥑</span>
+        <span class="hero-leaf leaf-one">✳</span>
+        <span class="hero-leaf leaf-two">✳</span>
+        <div class="delivery-tag"><span>⚡</span><strong>10 min</strong><small>to your door</small></div>
+      </div>
+      <div class="hero-blob"></div>
+    </section>
+
+    <div class="content-layout">
+      <section class="storefront" aria-label="Shop groceries">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">GOOD FOOD, GOOD MOOD</div>
+            <h2>What sounds good?</h2>
+          </div>
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+            <input id="search-input" type="search" placeholder="Find your favorite…" autocomplete="off" aria-label="Search groceries">
+            <kbd>/</kbd>
+          </label>
+        </div>
+        <nav class="category-list" id="category-list" aria-label="Product categories"></nav>
+        <div class="results-line"><span id="results-label">Fresh picks for you</span><span class="results-count" id="results-count"></span></div>
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+        <div class="empty-state hidden" id="empty-state">
+          <span>🔎</span><h3>No fresh finds here</h3><p>Try another search or browse a different category.</p>
+          <button class="text-button" id="clear-filters" type="button">Clear filters</button>
+        </div>
+      </section>
+
+      <aside class="cart-panel" id="cart-panel" aria-label="Your shopping cart">
+        <div class="cart-heading">
+          <div><h2>Your basket <span class="basket-emoji">🧺</span></h2><p id="cart-subtitle">A few good things go a long way.</p></div>
+          <span class="cart-count" id="cart-count">0</span>
+        </div>
+        <div class="cart-items" id="cart-items"></div>
+        <div class="cart-empty" id="cart-empty">
+          <div class="empty-bag">🛍️</div>
+          <strong>Your basket is taking a nap</strong>
+          <span>Add something delicious to wake it up.</span>
+        </div>
+        <div class="cart-bottom hidden" id="cart-bottom">
+          <div class="delivery-progress">
+            <div class="progress-label"><span id="delivery-message">You're $35 away from free delivery</span><span>🚲</span></div>
+            <div class="progress-track"><div class="progress-fill" id="delivery-progress"></div></div>
+          </div>
+          <label class="address-field">
+            <span>DELIVERY ADDRESS</span>
+            <input id="delivery-address" type="text" maxlength="240" placeholder="Enter your street address">
+          </label>
+          <div class="price-row"><span>Subtotal</span><strong id="subtotal">$0.00</strong></div>
+          <div class="price-row"><span>Delivery</span><strong id="delivery-price">$2.49</strong></div>
+          <div class="price-row total-row"><span>Total</span><strong id="total">$0.00</strong></div>
+          <button class="checkout-button" id="checkout-button" type="button">
+            <span>Continue to checkout</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="secure-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> Safe, secure &amp; contact-free</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.5 5.7 13h5.1l-.8 8.5L18.3 11h-5.2l.1-8.5Z"/></svg></span><span>zappy<span class="brand-period">.</span></span></a>
+    <span>Good food, right on time. Made for your neighborhood.</span>
+    <span class="footer-status"><i></i> All systems fresh</span>
+  </footer>
+
+  <div class="mobile-cart-bar" id="mobile-cart-bar">
+    <button id="mobile-view-cart" type="button"><span>View basket · <b id="mobile-bar-count">0</b> items</span><strong id="mobile-bar-total">$0.00</strong></button>
+  </div>
+
+  <div class="modal-backdrop hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-card auth-card">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button>
+      <div class="modal-brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2.5 5.7 13h5.1l-.8 8.5L18.3 11h-5.2l.1-8.5Z"/></svg></span></div>
+      <div class="modal-kicker">YOUR GOOD STUFF IS WAITING</div>
+      <h2 id="auth-title">Welcome to the fresh side.</h2>
+      <p class="modal-intro" id="auth-intro">Sign in to pick up right where you left off.</p>
+      <div class="auth-tabs"><button class="auth-tab active" id="login-tab" type="button">Sign in</button><button class="auth-tab" id="register-tab" type="button">Create account</button></div>
+      <form id="auth-form">
+        <label class="form-field hidden" id="name-field"><span>Your name</span><input id="auth-name" name="name" autocomplete="name" placeholder="Jamie Parker"></label>
+        <label class="form-field"><span>Email address</span><input id="auth-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label class="form-field"><span>Password</span><input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="At least 8 characters"></label>
+        <div class="form-error hidden" id="auth-error" role="alert"></div>
+        <button class="checkout-button auth-submit" id="auth-submit" type="submit">Sign in <span>→</span></button>
+      </form>
+      <p class="auth-footnote">By continuing, you agree to our Terms and Privacy Policy.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="orders-modal" role="dialog" aria-modal="true" aria-labelledby="orders-title">
+    <div class="modal-card orders-card">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button>
+      <div class="modal-kicker">YOUR ZAPPY HISTORY</div>
+      <h2 id="orders-title">Orders, at a glance.</h2>
+      <div id="orders-list" class="orders-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-title">
+    <div class="modal-card success-card">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close dialog">×</button>
+      <div class="success-icon">✓</div>
+      <div class="modal-kicker">THAT WAS QUICK</div>
+      <h2 id="success-title">Your order is on its way.</h2>
+      <p id="success-message">We've got your fresh picks. Hang tight!</p>
+      <div class="success-delivery"><span>⚡</span><div><strong>Arriving in about 10 minutes</strong><small>We'll bring the good stuff right to you.</small></div></div>
+      <button class="checkout-button" type="button" data-close-modal>Back to shopping <span>→</span></button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

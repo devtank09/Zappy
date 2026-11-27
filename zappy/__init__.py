@@ -1,0 +1,1 @@
+"""Zappy grocery delivery application."""

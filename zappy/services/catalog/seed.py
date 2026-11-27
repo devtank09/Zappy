@@ -1,0 +1,18 @@
+PRODUCTS = [
+    ("apple-gala", "Gala apples", "Fresh & local", "Fruits", 3.49, "🍎", "#fff1ee", "4 pieces · 500 g"),
+    ("banana", "Robusta bananas", "Farm fresh", "Fruits", 1.79, "🍌", "#fff7dc", "6 pieces · 500 g"),
+    ("avocado", "Ripe avocado", "Ready to eat", "Fruits", 2.49, "🥑", "#eff8e9", "2 pieces"),
+    ("strawberry", "Sweet strawberries", "Seasonal pick", "Fruits", 4.99, "🍓", "#fff0f2", "1 box · 250 g"),
+    ("spinach", "Baby spinach", "Organic", "Vegetables", 2.99, "🥬", "#edf7e9", "1 bag · 200 g"),
+    ("tomato", "Vine tomatoes", "Locally grown", "Vegetables", 2.39, "🍅", "#fff0ec", "4 pieces · 400 g"),
+    ("carrot", "Crunchy carrots", "Farm fresh", "Vegetables", 1.59, "🥕", "#fff3e7", "1 bunch · 500 g"),
+    ("broccoli", "Green broccoli", "Fresh pick", "Vegetables", 2.79, "🥦", "#edf7e9", "1 head · 350 g"),
+    ("milk", "Whole milk", "Dairy", "Dairy & eggs", 2.19, "🥛", "#eef5ff", "1 L"),
+    ("eggs", "Free-range eggs", "Farm fresh", "Dairy & eggs", 4.29, "🥚", "#fff8e9", "12 eggs"),
+    ("yogurt", "Greek yogurt", "High protein", "Dairy & eggs", 3.59, "🥣", "#f5f0ff", "450 g"),
+    ("cheese", "Mild cheddar", "Creamy & rich", "Dairy & eggs", 4.49, "🧀", "#fff5dc", "200 g"),
+    ("sourdough", "Country sourdough", "Baked today", "Bakery", 4.79, "🍞", "#fff2df", "1 loaf"),
+    ("croissant", "Butter croissants", "Baked today", "Bakery", 3.99, "🥐", "#fff1df", "2 pieces"),
+    ("oats", "Rolled oats", "Whole grain", "Pantry", 3.29, "🥣", "#f6f1e8", "500 g"),
+    ("coffee", "Ground coffee", "Small batch", "Pantry", 8.99, "☕", "#f5eee8", "250 g"),
+]
